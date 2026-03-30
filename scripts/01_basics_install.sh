@@ -75,52 +75,35 @@ sudo apt-get install -y --no-install-recommends \
     rsync \
     watch \
     gnome-tweaks \
+    dconf-editor \
     ca-certificates \
-    clang \
-    cargo \
     linux-headers-$(uname -r) \
-    linux-headers-generic
+    linux-headers-generic \
+    net-tools \
+    btop \
+    obs-studio \
+    flatpak \
+    ntfs-3g
 
-echo "Installing utilities and compression tools..."
-sudo apt-get install -y --no-install-recommends \
-    sharutils \
-    uudeview \
-    mpack \
-    arj \
-    cabextract \
-    exfat-fuse \
-    ntfs-3g \
-    samba-common-bin \
-    neofetch
+echo "Installing Node.js runtime via NVM..."
+if command -v nvm &> /dev/null || [[ -s "$HOME/.nvm/nvm.sh" ]]; then
+    echo "NVM already installed"
+else
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
+    export NVM_DIR="$HOME/.nvm"
+    [[ -s "$NVM_DIR/nvm.sh" ]] && \. "$NVM_DIR/nvm.sh"
+    nvm install node
+    echo "NVM and Node.js installed successfully"
+fi
 
-echo "Installing system libraries..."
-sudo apt-get install -y --no-install-recommends \
-    libc6-i386 \
-    libc6-x32 \
-    libu2f-udev \
-    default-jdk \
-    libtbb2 \
-    libtbb-dev \
-    libjpeg-dev \
-    libpng-dev \
-    libtiff-dev \
-    libdc1394-dev \
-    gfortran \
-    libatlas-base-dev \
-    libopenexr-dev \
-    libgstreamer-plugins-base1.0-dev \
-    libgstreamer1.0-dev \
-    gstreamer1.0-vaapi \
-    libavcodec-dev \
-    libavformat-dev \
-    libswscale-dev \
-    libv4l-dev \
-    libxvidcore-dev \
-    libx264-dev \
-    openexr
+echo "Installing npm (Node Package Manager)..."
+sudo apt-get install -y --no-install-recommends npm
 
 echo "Cleaning up..."
 sudo apt-get autoremove -y
 sudo apt-get clean
+
+echo "Installing VLC via snap..."
+sudo snap install vlc
 
 echo "System update completed successfully!"

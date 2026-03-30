@@ -136,6 +136,7 @@ display_system_info() {
 }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPTS_DIR="$SCRIPT_DIR/scripts"
 cd "$SCRIPT_DIR"
 
 # Check if running with required privileges
@@ -156,11 +157,11 @@ display_system_info
 # ============== STAGE 1: SYSTEM UPDATE ==============
 if confirm "Stage 1: Update system packages?"; then
     info "Updating system packages..."
-    if [[ -f "01_basics_install.sh" ]]; then
-        bash "01_basics_install.sh" 2>&1 | tee -a "$LOG_FILE"
+    if [[ -f "$SCRIPTS_DIR/01_basics_install.sh" ]]; then
+        bash "$SCRIPTS_DIR/01_basics_install.sh" 2>&1 | tee -a "$LOG_FILE"
         info "System update completed."
     else
-        error "01_basics_install.sh not found"
+        error "01_basics_install.sh not found in $SCRIPTS_DIR"
         exit 1
     fi
 else
@@ -191,11 +192,11 @@ fi
 # ============== STAGE 3: DOCKER ==============
 if confirm "Stage 3: Install Docker?"; then
     info "Installing Docker..."
-    if [[ -f "02_docker_install.sh" ]]; then
-        bash "02_docker_install.sh" 2>&1 | tee -a "$LOG_FILE"
+    if [[ -f "$SCRIPTS_DIR/02_docker_install.sh" ]]; then
+        bash "$SCRIPTS_DIR/02_docker_install.sh" 2>&1 | tee -a "$LOG_FILE"
         info "Docker installation completed."
     else
-        error "02_docker_install.sh not found"
+        error "02_docker_install.sh not found in $SCRIPTS_DIR"
     fi
 else
     warn "Skipping Docker installation"
@@ -230,11 +231,11 @@ if confirm "Stage 4: Install NVIDIA CUDA drivers? (GPU support)"; then
             ;;
     esac
     
-    if [[ -f "$cuda_script" ]]; then
-        bash "$cuda_script" 2>&1 | tee -a "$LOG_FILE"
+    if [[ -f "$SCRIPTS_DIR/$cuda_script" ]]; then
+        bash "$SCRIPTS_DIR/$cuda_script" 2>&1 | tee -a "$LOG_FILE"
         info "CUDA installation completed."
     else
-        error "$cuda_script not found"
+        error "$cuda_script not found in $SCRIPTS_DIR"
     fi
 else
     warn "Skipping CUDA installation"
@@ -243,11 +244,11 @@ fi
 # ============== STAGE 5: NVIDIA CONTAINER TOOLKIT ==============
 if confirm "Stage 5: Install NVIDIA Container Toolkit? (requires Docker + CUDA)"; then
     info "Installing NVIDIA Container Toolkit..."
-    if [[ -f "04_cuda_container_toolkit.sh" ]]; then
-        bash "04_cuda_container_toolkit.sh" 2>&1 | tee -a "$LOG_FILE"
+    if [[ -f "$SCRIPTS_DIR/04_cuda_container_toolkit.sh" ]]; then
+        bash "$SCRIPTS_DIR/04_cuda_container_toolkit.sh" 2>&1 | tee -a "$LOG_FILE"
         info "NVIDIA Container Toolkit installation completed."
     else
-        error "04_cuda_container_toolkit.sh not found"
+        error "04_cuda_container_toolkit.sh not found in $SCRIPTS_DIR"
     fi
 else
     warn "Skipping NVIDIA Container Toolkit"
@@ -256,11 +257,11 @@ fi
 # ============== STAGE 6: ROS 2 HUMBLE ==============
 if confirm "Stage 6: Install ROS 2 Humble?"; then
     info "Installing ROS 2 Humble..."
-    if [[ -f "05_ros2_humble_install.sh" ]]; then
-        bash "05_ros2_humble_install.sh" 2>&1 | tee -a "$LOG_FILE"
+    if [[ -f "$SCRIPTS_DIR/05_ros2_humble_install.sh" ]]; then
+        bash "$SCRIPTS_DIR/05_ros2_humble_install.sh" 2>&1 | tee -a "$LOG_FILE"
         info "ROS 2 Humble installation completed."
     else
-        error "05_ros2_humble_install.sh not found"
+        error "05_ros2_humble_install.sh not found in $SCRIPTS_DIR"
     fi
 else
     warn "Skipping ROS 2 Humble installation"
@@ -269,11 +270,11 @@ fi
 # ============== STAGE 7: MINICONDA ==============
 if confirm "Stage 7: Install Miniconda (Python environment)?"; then
     info "Installing Miniconda..."
-    if [[ -f "06_miniconda_install.sh" ]]; then
-        bash "06_miniconda_install.sh" 2>&1 | tee -a "$LOG_FILE"
+    if [[ -f "$SCRIPTS_DIR/06_miniconda_install.sh" ]]; then
+        bash "$SCRIPTS_DIR/06_miniconda_install.sh" 2>&1 | tee -a "$LOG_FILE"
         info "Miniconda installation completed."
     else
-        error "06_miniconda_install.sh not found"
+        error "06_miniconda_install.sh not found in $SCRIPTS_DIR"
     fi
 else
     warn "Skipping Miniconda installation"
@@ -282,50 +283,56 @@ fi
 # ============== STAGE 8: OPENCV ==============
 if confirm "Stage 8: Install OpenCV? (time-consuming)"; then
     info "Installing OpenCV..."
-    if [[ -f "07_opencv_install.sh" ]]; then
-        bash "07_opencv_install.sh" 2>&1 | tee -a "$LOG_FILE"
+    if [[ -f "$SCRIPTS_DIR/07_opencv_install.sh" ]]; then
+        bash "$SCRIPTS_DIR/07_opencv_install.sh" 2>&1 | tee -a "$LOG_FILE"
         info "OpenCV installation completed."
     else
-        error "07_opencv_install.sh not found"
+        error "07_opencv_install.sh not found in $SCRIPTS_DIR"
     fi
 else
     warn "Skipping OpenCV installation"
 fi
 
-# ============== STAGE 9: REALSENSE ==============
-if confirm "Stage 9: Install Intel RealSense? (requires ROS 2)"; then
-    info "Installing Intel RealSense..."
-    if [[ -f "08_realsense_ros2_install.sh" ]]; then
-        bash "08_realsense_ros2_install.sh" 2>&1 | tee -a "$LOG_FILE"
-        info "Intel RealSense installation completed."
-    else
-        error "08_realsense_ros2_install.sh not found"
-    fi
-else
-    warn "Skipping Intel RealSense installation"
-fi
-
-# ============== STAGE 10: BAMBOO IBUS ==============
-if confirm "Stage 10: Install Bamboo IBUS Input Method? (Vietnamese keyboard)"; then
+# ============== STAGE 9: BAMBOO IBUS ==============
+if confirm "Stage 9: Install Bamboo IBUS Input Method? (Vietnamese keyboard)"; then
     info "Installing Bamboo IBUS..."
-    if [[ -f "09_bamboo_ibus_install.sh" ]]; then
-        bash "09_bamboo_ibus_install.sh" 2>&1 | tee -a "$LOG_FILE"
+    if [[ -f "$SCRIPTS_DIR/09_bamboo_ibus_install.sh" ]]; then
+        bash "$SCRIPTS_DIR/09_bamboo_ibus_install.sh" 2>&1 | tee -a "$LOG_FILE"
         info "Bamboo IBUS installation completed."
     else
-        error "09_bamboo_ibus_install.sh not found"
+        error "09_bamboo_ibus_install.sh not found in $SCRIPTS_DIR"
     fi
 else
     warn "Skipping Bamboo IBUS installation"
 fi
 
+# ============== STAGE 10: NVIDIA CUDA TOOLKIT ==============
+if confirm "Stage 10: Install NVIDIA CUDA Toolkit?"; then
+    info "Installing NVIDIA CUDA Toolkit..."
+    read -p "Enter CUDA version [11.8, 12.0, 12.1, default: 12.1]: " cuda_toolkit_ver
+    cuda_toolkit_ver=${cuda_toolkit_ver:-12.1}
+    
+    info "Installing CUDA Toolkit $cuda_toolkit_ver..."
+    if command -v nvcc &> /dev/null; then
+        cuda_installed=$(nvcc --version | grep "release" | awk '{print $NF}')
+        warn "CUDA $cuda_installed already installed"
+    else
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends cuda-toolkit-$cuda_toolkit_ver
+        info "CUDA Toolkit $cuda_toolkit_ver installation completed."
+    fi
+else
+    warn "Skipping CUDA Toolkit installation"
+fi
+
 # ============== STAGE 11: TERMINAL CUSTOMIZATION ==============
 if confirm "Stage 11: Customize terminal (Oh-my-Posh + fonts)? (optional)"; then
     info "Customizing terminal..."
-    if [[ -f "10_terminal_customize.sh" ]]; then
-        bash "10_terminal_customize.sh" 2>&1 | tee -a "$LOG_FILE"
+    if [[ -f "$SCRIPTS_DIR/10_terminal_customize.sh" ]]; then
+        bash "$SCRIPTS_DIR/10_terminal_customize.sh" 2>&1 | tee -a "$LOG_FILE"
         info "Terminal customization completed."
     else
-        error "10_terminal_customize.sh not found"
+        error "10_terminal_customize.sh not found in $SCRIPTS_DIR"
     fi
 else
     warn "Skipping terminal customization"
@@ -334,11 +341,11 @@ fi
 # ============== STAGE 12: VSCODE ==============
 if confirm "Stage 12: Install Visual Studio Code?"; then
     info "Installing VS Code..."
-    if [[ -f "11_vscode_install.sh" ]]; then
-        bash "11_vscode_install.sh" 2>&1 | tee -a "$LOG_FILE"
+    if [[ -f "$SCRIPTS_DIR/11_vscode_install.sh" ]]; then
+        bash "$SCRIPTS_DIR/11_vscode_install.sh" 2>&1 | tee -a "$LOG_FILE"
         info "Visual Studio Code installation completed."
     else
-        error "11_vscode_install.sh not found"
+        error "11_vscode_install.sh not found in $SCRIPTS_DIR"
     fi
 else
     warn "Skipping VS Code installation"
