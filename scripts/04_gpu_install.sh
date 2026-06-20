@@ -38,7 +38,7 @@ sudo cp "${CUDA_KEYRING_DIR}"/cuda-*-keyring.gpg /usr/share/keyrings/
 rm cuda-repo.deb
 
 sudo apt-get update -y
-sudo apt-get install -y cuda-toolkit-12-8 nvidia-open
+sudo apt-get install -y cuda-toolkit-12-8 nvidia-open nvidia-cuda-toolkit
 
 echo 'export PATH=/usr/local/cuda-12.8/bin${PATH:+:${PATH}}' >> ~/.bashrc
 echo 'export LD_LIBRARY_PATH=/usr/local/cuda-12.8/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}' >> ~/.bashrc
