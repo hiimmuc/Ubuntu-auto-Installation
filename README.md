@@ -1,197 +1,149 @@
-# Ubuntu System Setup Scripts
+# Ubuntu Auto-Installation
 
-Comprehensive installation pipeline for setting up a fresh Ubuntu system with essential development tools, CUDA support, ROS 2, and more.
+Installation pipeline for setting up a fresh Ubuntu system with development tools, Docker, NVIDIA CUDA, ROS 2, and more. The pipeline is driven by `install.sh`, which runs the stage scripts in `scripts/` and prompts before each stage.
 
-## 🚀 Quick Start
+## Quick Start
 
 ```bash
-cd ~/Downloads/scripts
 bash install.sh
 ```
 
-The master script will:
-1. **Automatically detect system information** (Ubuntu version, hardware, GPU, CPU cores, memory)
-2. **Auto-select appropriate CUDA version** for your Ubuntu release
-3. **Guide you through 12 installation stages** with Y/N prompts
+`install.sh` will:
 
-## 📊 System Detection
+1. Display detected system information.
+2. Prompt with a y/n question before each of the 10 stages.
+3. Run only the stages you accept, logging everything to `~/.setup_installation.log`.
 
-At startup, `install.sh` displays:
-- **OS**: Ubuntu version and codename
-- **CPU**: Number of cores (used for parallel builds)
-- **Memory**: Total RAM available
-- **Architecture**: x86_64, ARM, etc.
-- **GPU**: NVIDIA, AMD, Intel, or CPU-only
-- **Disk**: Available space on root partition
+## System Detection
 
-This information helps the installer:
-- Choose compatible packages
-- Optimize build performance
-- Prevent resource exhaustion
-- Select appropriate CUDA version
+At startup, `install.sh` prints:
+
+- Ubuntu version and codename
+- Architecture (`uname -m`)
+- CPU cores (`nproc`)
+- Total memory
+- GPU (whether an NVIDIA GPU is detected via `lspci`)
+- Free disk space on the root partition
+
+The detected Ubuntu version and codename are exported for the stage scripts (for example, the GPU stage uses the version to pick the right CUDA package).
 
 ## Installation Stages
 
-### Stage 1: System Basics (01_basics_install.sh)
-- System updates and upgrades
-- Development tools (build-essential, gcc, g++, cmake, git, etc.)
-- Python 3 development
-- Multimedia libraries
-- System utilities and compression tools
+### Stage 1: System Basics (`scripts/01_basics_install.sh`)
+- Full system update, upgrade, dist-upgrade, autoremove
+- Core apt packages: build tools (`build-essential`, `gcc`, `g++`, `clang`, `make`, `cmake`), `git`, `curl`, `wget`, editors, `tmux`, `htop`, compression tools, Python 3 dev, `default-jdk`, audio/video libraries, kernel headers, and more
+- Node.js LTS via NodeSource
+- `uv` / `uvx` (fast Python package manager), with `~/.local/bin` added to `PATH`
+- Homebrew (Linuxbrew)
 
-### Stage 2: Docker (02_docker_install.sh)
-- Removes conflicting packages
-- Installs latest Docker CE
-- Enables Docker service
-- Tests Docker installation
+### Stage 2: Bamboo IBUS (`scripts/02_bamboo_ibus_install.sh`)
+- Vietnamese keyboard input method via the `ibus-bamboo` PPA
+- Configures IBUS and GNOME input sources
+- Switch input with `Ctrl+Space` or `Super+Space`
 
-### Stage 3: CUDA Drivers (03_cuda_*.sh)
-**Auto-selected based on detected Ubuntu version:**
-- `03_cuda_2004_drivers_install.sh` - Ubuntu 20.04 (CUDA 12.6)
-- `03_cuda_2204_drivers_install.sh` - Ubuntu 22.04 (CUDA 12.4)
-- `03_cuda_2404_drivers_install.sh` - Ubuntu 24.04 (CUDA 12.6)
+### Stage 3: Docker (`scripts/03_docker_install.sh`)
+- Removes conflicting Docker packages
+- Installs Docker CE, CLI, containerd, Buildx, and Compose plugins from Docker's official repository
+- Enables the Docker service and adds the current user to the `docker` group
+- Verifies with `hello-world`
 
-### Stage 4: NVIDIA Container Toolkit (04_cuda_container_toolkit.sh)
-- GPU support for Docker containers
-- Requires Docker + CUDA
+### Stage 4: GPU — CUDA + Container Toolkit (`scripts/04_gpu_install.sh`)
+- Installs CUDA 12.8.1 (`cuda-toolkit-12-8` + `nvidia-open`)
+- Installs NVIDIA Container Toolkit 1.19.1 and configures the Docker runtime
+- Adds CUDA to `PATH` and `LD_LIBRARY_PATH` in `~/.bashrc`
+- Supports Ubuntu 22.04 and 24.04 only
+- Requires an NVIDIA GPU; a reboot is required before using CUDA
 
-### Stage 5: ROS 2 Humble (05_ros2_humble_install.sh)
-- Robot Operating System 2
-- Development tools
-- Locale configuration
+### Stage 5: Miniconda (`scripts/05_miniconda_install.sh`)
+- Installs Miniconda to `~/miniconda3`
+- Runs `conda init bash`
 
-### Stage 6: Miniconda (06_miniconda_install.sh)
-- Python package manager and environment
-- Conda environment creation
+### Stage 6: ROS 2 Humble (`scripts/06_ros2_humble_install.sh`)
+- Configures the `en_US.UTF-8` locale and enables the `universe` repository
+- Adds the ROS 2 apt source and installs `ros-humble-desktop` and `ros-dev-tools`
+- Sources `/opt/ros/humble/setup.bash` from `~/.bashrc`
 
-### Stage 7: OpenCV (07_opencv_install.sh)
-- Computer vision library
-- **Time-consuming installation (15-30 minutes)**
-- Built from source with CUDA support
-- **Intelligently scales** build threads based on CPU cores and memory
+### Stage 7: Git Setup (`scripts/07_setup_git.sh`)
+- Prompts for Git user name and email
+- Sets defaults: `init.defaultBranch main`, `pull.rebase false`, `core.editor vim`
 
-### Stage 8: Intel RealSense (08_realsense_ros2_install.sh)
-- Depth camera SDK
-- ROS 2 integration
-- Requires ROS 2 Humble
+### Stage 8: Visual Studio Code (`scripts/08_vscode_install.sh`)
+- Adds the Microsoft repository and installs VS Code
+- Installs every extension listed in `extensions-list.txt`
 
-### Stage 9: Bamboo IBUS (09_bamboo_ibus_install.sh)
-- Vietnamese keyboard input method
-- GNOME integration
+### Stage 9: Terminal Customization (`scripts/09_terminal_customize.sh`)
+- Installs Homebrew if not already present
+- Installs `oh-my-posh` and a set of Nerd Fonts
+- Configures `~/.bashrc` to use the `space` oh-my-posh theme
 
-### Stage 10: Terminal Customization (10_terminal_customize.sh)
-- Homebrew (linuxbrew)
-- Oh-my-Posh prompt
-- Nerd fonts installation
-
-### Stage 11: Visual Studio Code (11_vscode_install.sh)
-- Code editor installation
-- Microsoft repository setup
+### Stage 10: OpenCV (`scripts/10_opencv_install.sh`)
+- Builds OpenCV (with `opencv_contrib`) from source and installs to `/usr/local`
+- Takes roughly 15-30 minutes
+- Uses half the CPU cores when more than 4 are available, to avoid running out of memory
 
 ## Individual Script Usage
 
-Run any script individually:
+Each stage can be run on its own:
 
 ```bash
-bash 01_basics_install.sh
-bash 02_docker_install.sh
-bash 05_ros2_humble_install.sh
-# etc...
+bash scripts/01_basics_install.sh
+bash scripts/03_docker_install.sh
+bash scripts/06_ros2_humble_install.sh
 ```
 
 ## System Requirements
 
-- Fresh Ubuntu 20.04, 22.04, or 24.04 LTS
-- Internet connection
-- Sudo access
-- 50+ GB free disk space (especially for OpenCV compilation)
-- GPU (optional, for CUDA support)
+- Fresh Ubuntu install; the GPU stage (CUDA 12.8.1) supports Ubuntu 22.04 or 24.04 only
+- Internet connection and sudo access
+- An NVIDIA GPU for the GPU stage
+- Ample free disk space, especially for the OpenCV build
 
-## Usage Tips
+## After Installation
 
-### After Installation
-
-1. Reload shell:
-   ```bash
-   exec bash
-   ```
-
-2. Add user to docker group (optional, for non-root Docker):
-   ```bash
-   sudo usermod -aG docker $USER
-   ```
-
-3. Verify ROS 2:
+1. Reload the shell environment:
    ```bash
    source ~/.bashrc
-   ros2 --version
    ```
-
-4. Test CUDA:
+2. Reboot if CUDA was installed:
    ```bash
-   nvcc --version
+   sudo reboot
    ```
+3. Log out and back in to use Docker without `sudo`.
 
-### Troubleshooting
+### Verify
 
-- **Docker permission denied**: Add user to docker group or use `sudo docker`
-- **CUDA not found**: Run `source ~/.bashrc` after installation
-- **ROS 2 not found**: Ensure locale is UTF-8 and run `source /opt/ros/humble/setup.bash`
-- **OpenCV build fails**: Check disk space and compiler errors
-- **Out of memory during OpenCV build**: System will use half available cores to reduce memory pressure
-
-## Configuration
-
-### Git Configuration
-
-During installation, you'll be prompted for:
-- Git user name
-- Git email
-
-Or set manually:
 ```bash
-git config --global user.name "Your Name"
-git config --global user.email "your@email.com"
+nvidia-smi              # GPU / driver
+nvcc --version          # CUDA toolkit
+docker run --rm --gpus all nvidia/cuda:12.8.0-base-ubuntu22.04 nvidia-smi
+ros2 --version          # ROS 2
 ```
 
-## Cleanup
+## Configuration Files
 
-Remove old installation scripts and CUDA .deb files:
-```bash
-bash CLEANUP.sh
-```
-
-This will:
-- Remove old script versions
-- Free up 3+ GB by removing CUDA .deb files
-- Keep only the new refactored scripts
+- `extensions-list.txt` — one VS Code extension ID per line, installed by Stage 8
 
 ## Logs
 
-View installation log:
 ```bash
 cat ~/.setup_installation.log
 ```
 
 ## Notes
 
-- Most scripts use `set -e` to exit on errors
-- All scripts support re-running (checks for existing installations)
-- System detection happens at startup
-- OpenCV compilation is parallelized intelligently
-- Some installations may require system restart
-- Terminal changes (Oh-my-Posh) require shell reload
+- All scripts use `set -euo pipefail` and exit on error.
+- Most scripts are safe to re-run; they skip work that is already done.
+- Several stages append to `~/.bashrc` (PATH entries, ROS sourcing, oh-my-posh, conda).
 
 ## References
 
 - [NVIDIA CUDA](https://developer.nvidia.com/cuda-toolkit)
+- [NVIDIA Container Toolkit](https://github.com/NVIDIA/nvidia-container-toolkit)
 - [ROS 2 Humble](https://docs.ros.org/en/humble/)
 - [OpenCV](https://opencv.org/)
 - [Docker](https://docs.docker.com/)
 - [Miniconda](https://docs.conda.io/en/latest/miniconda.html)
-- [Intel RealSense](https://github.com/IntelRealSense/librealsense)
-- [Oh-my-Posh](https://ohmyposh.dev/)
-
-## License
-
-These scripts are provided as-is for Ubuntu system setup.
+- [uv](https://docs.astral.sh/uv/)
+- [Homebrew](https://brew.sh/)
+- [oh-my-posh](https://ohmyposh.dev/)
+- [ibus-bamboo](https://github.com/BambooEngine/ibus-bamboo)
