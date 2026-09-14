@@ -11,7 +11,7 @@ eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 
 # ── oh-my-posh ────────────────────────────────────────────────────────────────
 echo "==> Installing oh-my-posh..."
-brew install jandedobbeleer/oh-my-posh/oh-my-posh
+brew install oh-my-posh
 
 # ── Nerd Fonts ────────────────────────────────────────────────────────────────
 echo "==> Installing Nerd Fonts..."
